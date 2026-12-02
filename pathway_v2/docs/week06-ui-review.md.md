@@ -57,3 +57,7 @@
 - [ ] There is at most one visually distinct primary action per screen.
 - [ ] Every interactive element has a visible focus state.
 - [ ] Body text meets a minimum contrast ratio of `4.5:1`.
+
+## 8. Accessibility Failure after redesigning
+    Keyboard only - Contrast - Landmarks and labels - Zoom to 200%
+    No failure found after accessibility tests.
