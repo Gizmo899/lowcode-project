@@ -1,10 +1,17 @@
 {% extends 'base.html' %}
 {% block title %}Weekly digest — Pathway{% endblock %}
 {% block content %}
-<section class="page-heading"><div class="eyebrow">YOUR WEEK</div><h1>Weekly digest <span class="heading-period">.</span></h1><p class="page-lede">Where your applications stand right now.</p></section>
-<section class="summary-strip"><div><span class="summary-total">{{ total }}</span><span>Total applications</span></div>{% for status in ['applied', 'interview', 'rejected', 'withdrawn'] %}<div><span class="summary-count">{{ counts[status] }}</span><span>{{ status|title }}</span></div>{% endfor %}</section>
-<section class="panel application-panel"><div class="panel-heading"><div><div class="eyebrow">STILL WAITING</div><h2>Applications with no reply yet</h2></div><span class="subtle-label">{{ waiting|length }} records</span></div>
-{% if waiting %}<div class="application-list compact-list">{% for application in waiting %}<div class="application-row"><span class="company-avatar">{{ application.company_name[:1]|upper }}</span><div class="application-meta"><strong>{{ application.job_title }}</strong><span>{{ application.company_name }} · applied {{ application.date_applied }}</span></div><a class="text-link" href="{{ url_for('applications.edit', application_id=application.id) }}">Update →</a></div>{% endfor %}</div>
-{% else %}<div class="empty-state"><div class="empty-icon">✳</div><h3>Nothing is waiting</h3><p>None of your applications are still at "applied".</p></div>{% endif %}
+<section class="mb-7" aria-labelledby="page-title"><p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-blue-800">Your week</p><h1 id="page-title" class="mb-2 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Weekly digest<span class="text-amber-700">.</span></h1><p class="text-base leading-7 text-slate-700">Where your applications stand right now.</p></section>
+<section class="mb-7 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Application summary">
+  <div class="rounded-xl bg-slate-100 p-4"><span class="block text-2xl font-extrabold tabular-nums text-slate-950">{{ total }}</span><span class="text-sm font-medium text-slate-700">Total applications</span></div>
+  {% for status in ['applied', 'interview', 'rejected', 'withdrawn'] %}<div class="rounded-xl bg-slate-50 p-4"><span class="block text-2xl font-extrabold tabular-nums text-slate-950">{{ counts[status] }}</span><span class="text-sm font-medium text-slate-700">{{ status|title }}</span></div>{% endfor %}
+</section>
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="waiting-title">
+  <div class="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div><p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-blue-800">Still waiting</p><h2 id="waiting-title" class="text-xl font-bold text-slate-950">Applications with no reply yet</h2></div><span class="text-sm text-slate-700">{{ waiting|length }} records</span></div>
+  {% if waiting %}
+    <div class="divide-y divide-slate-200">{% for application in waiting %}<article class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div class="flex items-center gap-3"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-100 font-bold text-blue-900" aria-hidden="true">{{ application.company_name[:1]|upper }}</span><div><h3 class="font-bold text-slate-900">{{ application.job_title }}</h3><p class="text-sm text-slate-700">{{ application.company_name }} · Applied {{ application.date_applied }}</p></div></div><a class="w-fit rounded-md font-semibold text-blue-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" href="{{ url_for('applications.edit', application_id=application.id) }}">Update application →</a></article>{% endfor %}</div>
+  {% else %}
+    <div class="px-5 py-12 text-center"><span class="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-xl font-bold text-emerald-900" aria-hidden="true">✓</span><h3 class="mb-2 text-lg font-bold text-slate-900">Nothing is waiting</h3><p class="text-sm leading-6 text-slate-700">None of your applications are still at “applied”.</p></div>
+  {% endif %}
 </section>
 {% endblock %}

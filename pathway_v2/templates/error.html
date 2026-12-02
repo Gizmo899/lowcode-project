@@ -1,5 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}{{ code }} — Pathway{% endblock %}
 {% block content %}
-<section class="error-page"><div class="error-code">{{ code }}</div><h1>Something got in the way.</h1><p>{{ message }}</p><a class="button button-primary" href="{{ url_for('index') }}">Back to Pathway</a></section>
+<section class="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-8" aria-labelledby="error-title">
+  <p class="mb-4 inline-flex rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900">Error {{ code }}</p>
+  <h1 id="error-title" class="mb-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Something got in the way.</h1>
+  <p class="mx-auto mb-7 max-w-lg text-base leading-7 text-slate-700">{{ message }}</p>
+  <a class="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#162c45] px-5 py-2.5 font-bold text-white hover:bg-[#244965] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" href="{{ url_for('index') }}">Back to Pathway</a>
+</section>
 {% endblock %}

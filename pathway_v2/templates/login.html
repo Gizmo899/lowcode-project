@@ -1,16 +1,24 @@
 {% extends 'base.html' %}
 {% block title %}Sign in — Pathway{% endblock %}
 {% block content %}
-<section class="auth-layout">
-  <div class="auth-aside"><div class="eyebrow">WELCOME BACK</div><h1>Your next step<br><em>starts here.</em></h1><p>Pick up where you left off and keep your job search moving.</p><div class="aside-quote">“Small steps, taken consistently, create big change.”</div></div>
-  <div class="form-card auth-card"><div class="form-kicker">YOUR PATHWAY ACCOUNT</div><h2>Sign in</h2><p class="form-intro">Good to have you back. Enter your details below.</p>
-    <form method="post">
+<section class="grid grid-cols-1 gap-8 sm:grid-cols-2 sm:items-center sm:gap-10" aria-labelledby="login-title">
+  <div class="py-4 sm:py-10">
+    <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-blue-800">Welcome back</p>
+    <h1 class="mb-4 text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl">Your next step <span class="text-blue-800">starts here.</span></h1>
+    <p class="mb-6 max-w-md text-lg leading-8 text-slate-700">Pick up where you left off and keep your job search moving.</p>
+    <blockquote class="max-w-md rounded-xl border-l-4 border-blue-800 bg-white px-5 py-4 text-slate-700 shadow-sm">“Small steps, taken consistently, create big change.”</blockquote>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-blue-800">Your Pathway account</p>
+    <h2 id="login-title" class="mb-2 text-2xl font-extrabold text-slate-950">Sign in</h2>
+    <p class="mb-6 text-sm leading-6 text-slate-700">Good to have you back. Enter your details below.</p>
+    <form class="space-y-5" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email', '') }}">
-      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-      <button class="button button-primary button-full" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      <div><label class="mb-2 block text-sm font-semibold text-slate-800" for="email">Email address</label><input class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="{{ request.form.get('email', '') }}"></div>
+      <div><label class="mb-2 block text-sm font-semibold text-slate-800" for="password">Password</label><input class="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-[#162c45] px-5 py-3 font-bold text-white hover:bg-[#244965] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" type="submit">Sign in <span aria-hidden="true">→</span></button>
     </form>
-    <p class="form-foot">New to Pathway? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    <p class="mt-6 border-t border-slate-200 pt-5 text-sm text-slate-700">New to Pathway? <a class="font-semibold text-blue-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" href="{{ url_for('auth.register') }}">Create an account</a></p>
   </div>
 </section>
 {% endblock %}
