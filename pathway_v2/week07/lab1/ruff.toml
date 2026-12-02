@@ -1,0 +1,7 @@
+# Which rule families Ruff should check
+[lint]
+select = ["E", "F", "I", "B", "S"]
+
+# pytest uses "assert" on purpose, so allow it in test files only
+[lint.per-file-ignores]
+"test_*.py" = ["S101"]
