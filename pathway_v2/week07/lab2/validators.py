@@ -9,4 +9,4 @@ def is_valid_title(title):
     - The title can be up to 200 characters long. 200 is allowed.
     """
     title = title.strip()
-    return 0 < len(title) < MAX_TITLE_LENGTH
+    return 0 < len(title) <= MAX_TITLE_LENGTH

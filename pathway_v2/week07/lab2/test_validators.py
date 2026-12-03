@@ -12,8 +12,8 @@ def test_normal_title_is_valid():
 
 def test_empty_title_is_not_valid():
     # Arrange: make an EMPTY title
-    title = ___
+    title = ""
     # Act: call the function
-    result = ___(title)
+    result = is_valid_title(title)
     # Assert: an empty title should NOT be valid
-    assert result is ___
+    assert result is False
