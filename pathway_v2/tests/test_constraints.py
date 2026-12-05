@@ -307,7 +307,7 @@ class DeleteRuleTests(ConstraintTestCase):
     def test_delete_rule_2_set_null_deleting_an_adviser_keeps_their_jobseekers_and_empties_the_link(
         self,
     ):
-        adviser, jobseeker = self.family()
+        adviser, jobseeker, _ = self.family()
         self.conn.execute("DELETE FROM user WHERE id = ?", (adviser,))
         self.conn.commit()
         row = self.conn.execute(

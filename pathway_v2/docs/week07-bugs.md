@@ -17,3 +17,12 @@
 - **What actually happened:**  found the bug BLE001 Do not catch blind exception: `Exception`
 - **How I fixed it:**   Changed code in order to catch only the errors apply_migrations can actually raise: OSError, UnicodeDecodeError, sqlite3.Error
 - **The test or rule that now catches it:** Passed
+
+## Bug 3
+- **Found by:** pytest
+- **Where:** test_constraints.py
+- **What the specification says should happen:**  
+- **What actually happened:**  test_delete_rule_2_set_null_deleting_an_adviser_keeps_their_jobseekers_and_empties_the_link. 
+The helper family() returns three values (adviser, jobseeker, CV), but line 310 of tests/test_constraints.py only expects two.
+- **How I fixed it:**   Changed the line 310 into: adviser, jobseeker, _ = self.family()
+- **The test or rule that now catches it:** Passed
