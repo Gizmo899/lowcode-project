@@ -19,9 +19,11 @@ from db import (
 )
 from utils import REMINDER_DAYS, add_days
 
-DIGEST_WEEKDAY = 0   # Monday
-DIGEST_HOUR = 8      # 8:00 Irish time
-RETENTION_DAYS = 90  # read notifications and finished reminders are removed after this long
+DIGEST_WEEKDAY = 0  # Monday
+DIGEST_HOUR = 8  # 8:00 Irish time
+RETENTION_DAYS = (
+    90  # read notifications and finished reminders are removed after this long
+)
 
 
 def process_due_reminders(conn, today):
@@ -30,7 +32,9 @@ def process_due_reminders(conn, today):
     for reminder in list_due_reminders(conn, today):
         try:
             if reminder["application_status"] == "applied":
-                if mark_reminder_processed(conn, reminder["reminder_id"], "sent", today):
+                if mark_reminder_processed(
+                    conn, reminder["reminder_id"], "sent", today
+                ):
                     create_notification(
                         conn,
                         reminder["jobseeker_id"],
@@ -41,16 +45,26 @@ def process_due_reminders(conn, today):
                     )
                     # The nudge repeats every 7 days until the stage changes.
                     create_follow_up_reminder(
-                        conn, reminder["application_id"], add_days(today, REMINDER_DAYS), today
+                        conn,
+                        reminder["application_id"],
+                        add_days(today, REMINDER_DAYS),
+                        today,
                     )
                     sent += 1
-            elif mark_reminder_processed(conn, reminder["reminder_id"], "skipped", today):
+            elif mark_reminder_processed(
+                conn, reminder["reminder_id"], "skipped", today
+            ):
                 skipped += 1
             conn.commit()
         except sqlite3.IntegrityError:
             conn.rollback()
             failed += 1
-    return {"due": sent + skipped + failed, "sent": sent, "skipped": skipped, "failed": failed}
+    return {
+        "due": sent + skipped + failed,
+        "sent": sent,
+        "skipped": skipped,
+        "failed": failed,
+    }
 
 
 def run_weekly_digest(conn, now):
@@ -67,8 +81,11 @@ def run_weekly_digest(conn, now):
         if notification_exists(conn, jobseeker_id, "digest", today):
             continue
         create_notification(
-            conn, jobseeker_id, "digest",
-            "Your weekly digest is ready. Open it to see where your applications stand.", today,
+            conn,
+            jobseeker_id,
+            "digest",
+            "Your weekly digest is ready. Open it to see where your applications stand.",
+            today,
         )
         created += 1
     conn.commit()

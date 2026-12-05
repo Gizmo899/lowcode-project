@@ -23,7 +23,9 @@ class DatabaseTestCase(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.db_path = str(Path(temp.name) / "test.db")
         apply_migrations(self.db_path)
-        self.conn = get_connection(self.db_path)  # foreign keys ON, like every other connection
+        self.conn = get_connection(
+            self.db_path
+        )  # foreign keys ON, like every other connection
         # Resolve self.conn when cleanup runs, not when setUp registers the callback.
         # Tests may close and replace the connection (for example, persistence tests).
         self.addCleanup(self._close_database_connection)
@@ -41,17 +43,40 @@ class DatabaseTestCase(unittest.TestCase):
         return self.conn.execute(sql, params).fetchone()
 
     def add_user(self, role, email, name="Test Person", phone=None, adviser_id=None):
-        user_id = create_user(self.conn, name, email, generate_password_hash(PASSWORD), phone, role, adviser_id)
+        user_id = create_user(
+            self.conn,
+            name,
+            email,
+            generate_password_hash(PASSWORD),
+            phone,
+            role,
+            adviser_id,
+        )
         self.conn.commit()
         return user_id
 
-    def add_application(self, jobseeker_id, company="Acme", title="Analyst", date="2026-11-15", **extra):
-        columns = {"jobseeker_id": jobseeker_id, "company_name": company, "job_title": title, "date_applied": date}
+    def add_application(
+        self, jobseeker_id, company="Acme", title="Analyst", date="2026-11-15", **extra
+    ):
+        columns = {
+            "jobseeker_id": jobseeker_id,
+            "company_name": company,
+            "job_title": title,
+            "date_applied": date,
+        }
         columns.update(extra)
         cursor = self.conn.execute(
             "INSERT INTO job_application (jobseeker_id, company_name, job_title, date_applied, status, advert_url, notes) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (jobseeker_id, company, title, date, "applied", columns.get("advert_url"), columns.get("notes")),
+            (
+                jobseeker_id,
+                company,
+                title,
+                date,
+                "applied",
+                columns.get("advert_url"),
+                columns.get("notes"),
+            ),
         )
         self.conn.commit()
         return cursor.lastrowid
@@ -91,7 +116,14 @@ class AppTestCase(DatabaseTestCase):
             return session["csrf_token"]
 
     def login(self, client, email, password=PASSWORD):
-        return client.post("/login", data={"csrf_token": self.csrf(client), "email": email, "password": password})
+        return client.post(
+            "/login",
+            data={
+                "csrf_token": self.csrf(client),
+                "email": email,
+                "password": password,
+            },
+        )
 
     def client_for(self, email):
         client = self.app.test_client()

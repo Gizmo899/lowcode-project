@@ -11,7 +11,9 @@ from utils import REMINDER_DAYS, add_days
 
 def application_saved(conn, application_id, date_applied, today):
     """Event: an application is saved. A follow-up reminder is planned 7 days after it was sent."""
-    create_follow_up_reminder(conn, application_id, add_days(date_applied, REMINDER_DAYS), today)
+    create_follow_up_reminder(
+        conn, application_id, add_days(date_applied, REMINDER_DAYS), today
+    )
 
 
 def application_stage_changed(conn, application_id, old_status, new_status, today):

@@ -9,12 +9,11 @@ from pathlib import Path
 from unittest import mock
 
 from flask import Flask
-
-from tools.migrate import apply_migrations
 from flask.sessions import SecureCookieSessionInterface
 
 import app as app_module
 from app import ConfigError, create_app
+from tools.migrate import apply_migrations
 
 GOOD_KEY = "0123456789abcdef" * 4  # 64 characters
 OTHER_GOOD_KEY = "fedcba9876543210" * 4
@@ -29,7 +28,9 @@ class SecretKeyTests(unittest.TestCase):
         root = Path(temp.name)
         self.env_file = root / ".env"  # only exists if a test writes it
         self.config = {"DATABASE": str(root / "t.sqlite")}
-        apply_migrations(self.config["DATABASE"])  # the control check opens the adviser page, which reads the database
+        apply_migrations(
+            self.config["DATABASE"]
+        )  # the control check opens the adviser page, which reads the database
 
         # Every test starts with no secret in the environment, and the real environment is
         # put back afterwards (python-dotenv writes into os.environ).
@@ -83,7 +84,11 @@ class SecretKeyTests(unittest.TestCase):
         self.assertEqual(create_app(self.config).config["SECRET_KEY"], OTHER_GOOD_KEY)
 
     def test_the_example_env_file_does_not_start_the_app_unedited(self):
-        example = Path(app_module.__file__).with_name(".env.example").read_text(encoding="utf-8")
+        example = (
+            Path(app_module.__file__)
+            .with_name(".env.example")
+            .read_text(encoding="utf-8")
+        )
         self.env_file.write_text(example, encoding="utf-8")
         with self.assertRaises(ConfigError):
             create_app(self.config)

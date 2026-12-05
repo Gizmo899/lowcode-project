@@ -6,7 +6,13 @@ import sqlite3
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from db import create_user, friendly_error_message, get_connection, get_user_by_email, list_advisers
+from db import (
+    create_user,
+    friendly_error_message,
+    get_connection,
+    get_user_by_email,
+    list_advisers,
+)
 from security import login_required
 from utils import password_problems, valid_email
 
@@ -45,7 +51,9 @@ def register():
                 errors.append("Select a career adviser.")
             else:
                 if adviser_id not in {adviser["id"] for adviser in advisers}:
-                    errors.append("The selected adviser is not available. Please choose another adviser.")
+                    errors.append(
+                        "The selected adviser is not available. Please choose another adviser."
+                    )
         if role == "adviser":
             phone = ""  # advisers do not give a phone number
 
@@ -54,7 +62,15 @@ def register():
                 flash(error, "error")
         else:
             try:
-                create_user(conn, full_name, email, generate_password_hash(password), phone or None, role, adviser_id)
+                create_user(
+                    conn,
+                    full_name,
+                    email,
+                    generate_password_hash(password),
+                    phone or None,
+                    role,
+                    adviser_id,
+                )
                 conn.commit()
             except sqlite3.IntegrityError as error:
                 conn.rollback()

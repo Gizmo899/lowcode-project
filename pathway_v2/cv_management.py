@@ -5,7 +5,17 @@ import zipfile
 from io import BytesIO
 from pathlib import Path
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    session,
+    url_for,
+)
 from werkzeug.utils import secure_filename
 
 from db import (
@@ -55,11 +65,16 @@ def _validate_document(filename, content, browser_mime):
         try:
             with zipfile.ZipFile(BytesIO(content)) as archive:
                 names = set(archive.namelist())
-                valid_signature = "[Content_Types].xml" in names and "word/document.xml" in names
+                valid_signature = (
+                    "[Content_Types].xml" in names and "word/document.xml" in names
+                )
         except (zipfile.BadZipFile, OSError):
             valid_signature = False
     if not valid_signature:
-        return None, "The uploaded file content could not be validated as the selected document type."
+        return (
+            None,
+            "The uploaded file content could not be validated as the selected document type.",
+        )
     return extension, None
 
 
@@ -97,7 +112,15 @@ def manage():
         if title and upload:
             file_name, file_type, content = upload
             try:
-                create_cv(conn, user_id, title, file_name, file_type, content, irish_today().isoformat())
+                create_cv(
+                    conn,
+                    user_id,
+                    title,
+                    file_name,
+                    file_type,
+                    content,
+                    irish_today().isoformat(),
+                )
                 conn.commit()
             except sqlite3.IntegrityError as error:
                 conn.rollback()
@@ -137,14 +160,23 @@ def replace(cv_id):
     if upload:
         file_name, file_type, content = upload
         try:
-            replace_cv_file(conn, cv_id, session["user_id"], file_name, file_type, content,
-                            irish_today().isoformat())
+            replace_cv_file(
+                conn,
+                cv_id,
+                session["user_id"],
+                file_name,
+                file_type,
+                content,
+                irish_today().isoformat(),
+            )
             conn.commit()
         except sqlite3.IntegrityError as error:
             conn.rollback()
             flash(friendly_error_message(error), "error")
         else:
-            flash("Your CV has been replaced and is waiting for review again.", "success")
+            flash(
+                "Your CV has been replaced and is waiting for review again.", "success"
+            )
     return redirect(url_for("cv_management.manage"))
 
 
