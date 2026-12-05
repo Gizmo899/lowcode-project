@@ -47,7 +47,7 @@ def apply_migrations(database_path, schema_dir=SCHEMA_DIR):
     return applied_now
 
 
-import sqLite3
+import sqlite3
 
 
 def main(argv):
@@ -57,7 +57,7 @@ def main(argv):
     try:
         applied = apply_migrations(argv[1])
     except (
-        sqLite3.Error,
+        sqlite3.Error,
         OSError,
         UnicodeDecodeError,
     ) as error:  # show a plain message, not a traceback
