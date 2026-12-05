@@ -1,20 +1,19 @@
 """Shared validation and timestamp helpers."""
 
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from urllib.parse import quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
 
 APPLICATION_STATUSES = ("applied", "interview", "rejected", "withdrawn")
 CV_DECISIONS = ("approved", "rejected")
 MAX_CV_BYTES = 1_048_576  # 1 MB, the limit in docs/data-model.md
-REMINDER_DAYS = 7         # a follow-up nudge is due this many days after the date applied
+REMINDER_DAYS = 7  # a follow-up nudge is due this many days after the date applied
 
 try:
     IRISH_TIME = ZoneInfo("Europe/Dublin")
 except ZoneInfoNotFoundError:  # Windows without the tzdata package: fall back to UTC
-    IRISH_TIME = timezone.utc
+    IRISH_TIME = UTC
 
 
 def irish_now():
@@ -43,7 +42,9 @@ def password_problems(password):
         problems.append("Use a password with at least 8 characters.")
     if not any("A" <= character <= "Z" for character in password):
         problems.append("Include at least one capital letter.")
-    if not any(not character.isalnum() and not character.isspace() for character in password):
+    if not any(
+        not character.isalnum() and not character.isspace() for character in password
+    ):
         problems.append("Include at least one special character, such as ! ? # or -.")
     if any(character.isspace() for character in password):
         problems.append("Do not use spaces in your password.")

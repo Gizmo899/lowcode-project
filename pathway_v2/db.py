@@ -25,11 +25,16 @@ DEFAULT_DATABASE = str(Path(__file__).resolve().parent / "app.db")
 # Connection
 # ---------------------------------------------------------------------------
 
+
 def _open(path):
     connection = sqlite3.connect(str(path))
-    connection.row_factory = sqlite3.Row            # rows can be read by column name
-    connection.execute("PRAGMA foreign_keys = ON")  # SQLite ignores foreign keys without this
-    connection.execute("PRAGMA busy_timeout = 5000")  # wait up to 5 s if the script and the app collide
+    connection.row_factory = sqlite3.Row  # rows can be read by column name
+    connection.execute(
+        "PRAGMA foreign_keys = ON"
+    )  # SQLite ignores foreign keys without this
+    connection.execute(
+        "PRAGMA busy_timeout = 5000"
+    )  # wait up to 5 s if the script and the app collide
     return connection
 
 
@@ -63,23 +68,52 @@ def init_app(app):
 # Friendly messages for rejected data
 # ---------------------------------------------------------------------------
 
-DEFAULT_REJECTION = "Some of those details are not allowed. Please check the form and try again."
+DEFAULT_REJECTION = (
+    "Some of those details are not allowed. Please check the form and try again."
+)
 
 # (text to look for in the database error, message to show the person)
 _FRIENDLY_MESSAGES = (
     ("user.email", "That email address is already in use."),
     ("user.phone", "That phone number is already in use."),
     ("A role can never be changed", "An account's role can never be changed."),
-    ("assigned adviser must be a user with the role adviser", "Choose one of the listed career advisers."),
-    ("adviser choice cannot be switched", "Your adviser has already been chosen and cannot be switched."),
+    (
+        "assigned adviser must be a user with the role adviser",
+        "Choose one of the listed career advisers.",
+    ),
+    (
+        "adviser choice cannot be switched",
+        "Your adviser has already been chosen and cannot be switched.",
+    ),
     ("A CV must belong to a jobseeker", "Only jobseekers can have CVs."),
-    ("A new CV must start as waiting_for_review", "A new CV always starts as waiting for review."),
-    ("Only the adviser assigned to the CV owner", "Only the jobseeker's own adviser can decide this CV."),
-    ("A decision must be recorded by the adviser", "Only the jobseeker's own adviser can decide this CV."),
-    ("A job application must belong to a jobseeker", "Only jobseekers can have job applications."),
-    ("A new job application must start as applied", "A new application always starts as applied."),
-    ("A notification must belong to a jobseeker", "Only jobseekers can have notifications."),
-    ("follow_up_reminder.application_id", "That application already has a reminder waiting."),
+    (
+        "A new CV must start as waiting_for_review",
+        "A new CV always starts as waiting for review.",
+    ),
+    (
+        "Only the adviser assigned to the CV owner",
+        "Only the jobseeker's own adviser can decide this CV.",
+    ),
+    (
+        "A decision must be recorded by the adviser",
+        "Only the jobseeker's own adviser can decide this CV.",
+    ),
+    (
+        "A job application must belong to a jobseeker",
+        "Only jobseekers can have job applications.",
+    ),
+    (
+        "A new job application must start as applied",
+        "A new application always starts as applied.",
+    ),
+    (
+        "A notification must belong to a jobseeker",
+        "Only jobseekers can have notifications.",
+    ),
+    (
+        "follow_up_reminder.application_id",
+        "That application already has a reminder waiting.",
+    ),
 )
 
 
@@ -99,7 +133,10 @@ def friendly_error_message(error):
 # user
 # ---------------------------------------------------------------------------
 
-def create_user(conn, full_name, email, password_hash, phone, role, assigned_adviser_id=None):
+
+def create_user(
+    conn, full_name, email, password_hash, phone, role, assigned_adviser_id=None
+):
     cursor = conn.execute(
         "INSERT INTO user (full_name, email, password_hash, phone, role, assigned_adviser_id) "
         "VALUES (?, ?, ?, ?, ?, ?)",
@@ -119,7 +156,9 @@ def get_user_by_email(conn, email):
 def list_users(conn, role=None):
     if role is None:
         return conn.execute("SELECT * FROM user ORDER BY id").fetchall()
-    return conn.execute("SELECT * FROM user WHERE role = ? ORDER BY id", (role,)).fetchall()
+    return conn.execute(
+        "SELECT * FROM user WHERE role = ? ORDER BY id", (role,)
+    ).fetchall()
 
 
 def list_advisers(conn):
@@ -195,6 +234,7 @@ def delete_user(conn, user_id):
 # cv  (the file lives inside the database)
 # ---------------------------------------------------------------------------
 
+
 def create_cv(conn, jobseeker_id, title, file_name, file_type, file_data, uploaded_at):
     cursor = conn.execute(
         "INSERT INTO cv (jobseeker_id, title, file_name, file_type, file_data, uploaded_at) "
@@ -250,12 +290,15 @@ def list_cvs_for_jobseeker(conn, jobseeker_id):
 
 def update_cv_title(conn, cv_id, jobseeker_id, title):
     cursor = conn.execute(
-        "UPDATE cv SET title = ? WHERE id = ? AND jobseeker_id = ?", (title, cv_id, jobseeker_id)
+        "UPDATE cv SET title = ? WHERE id = ? AND jobseeker_id = ?",
+        (title, cv_id, jobseeker_id),
     )
     return cursor.rowcount
 
 
-def replace_cv_file(conn, cv_id, jobseeker_id, file_name, file_type, file_data, uploaded_at):
+def replace_cv_file(
+    conn, cv_id, jobseeker_id, file_name, file_type, file_data, uploaded_at
+):
     """A new file means a new review: the decision, the adviser and the comment are emptied."""
     cursor = conn.execute(
         "UPDATE cv SET file_name = ?, file_type = ?, file_data = ?, uploaded_at = ?, "
@@ -277,7 +320,9 @@ def decide_cv(conn, cv_id, status, adviser_id, decided_at, comment):
 
 
 def delete_cv(conn, cv_id, jobseeker_id):
-    cursor = conn.execute("DELETE FROM cv WHERE id = ? AND jobseeker_id = ?", (cv_id, jobseeker_id))
+    cursor = conn.execute(
+        "DELETE FROM cv WHERE id = ? AND jobseeker_id = ?", (cv_id, jobseeker_id)
+    )
     return cursor.rowcount
 
 
@@ -285,7 +330,10 @@ def delete_cv(conn, cv_id, jobseeker_id):
 # job_application
 # ---------------------------------------------------------------------------
 
-def create_job_application(conn, jobseeker_id, company_name, job_title, date_applied, advert_url, notes):
+
+def create_job_application(
+    conn, jobseeker_id, company_name, job_title, date_applied, advert_url, notes
+):
     cursor = conn.execute(
         "INSERT INTO job_application (jobseeker_id, company_name, job_title, date_applied, advert_url, notes) "
         "VALUES (?, ?, ?, ?, ?, ?)",
@@ -320,19 +368,38 @@ def count_job_applications_by_status(conn, jobseeker_id):
     return counts
 
 
-def update_job_application(conn, application_id, jobseeker_id, company_name, job_title,
-                           date_applied, status, advert_url, notes):
+def update_job_application(
+    conn,
+    application_id,
+    jobseeker_id,
+    company_name,
+    job_title,
+    date_applied,
+    status,
+    advert_url,
+    notes,
+):
     cursor = conn.execute(
         "UPDATE job_application SET company_name = ?, job_title = ?, date_applied = ?, "
         "status = ?, advert_url = ?, notes = ? WHERE id = ? AND jobseeker_id = ?",
-        (company_name, job_title, date_applied, status, advert_url, notes, application_id, jobseeker_id),
+        (
+            company_name,
+            job_title,
+            date_applied,
+            status,
+            advert_url,
+            notes,
+            application_id,
+            jobseeker_id,
+        ),
     )
     return cursor.rowcount
 
 
 def delete_job_application(conn, application_id, jobseeker_id):
     cursor = conn.execute(
-        "DELETE FROM job_application WHERE id = ? AND jobseeker_id = ?", (application_id, jobseeker_id)
+        "DELETE FROM job_application WHERE id = ? AND jobseeker_id = ?",
+        (application_id, jobseeker_id),
     )
     return cursor.rowcount
 
@@ -340,6 +407,7 @@ def delete_job_application(conn, application_id, jobseeker_id):
 # ---------------------------------------------------------------------------
 # follow_up_reminder
 # ---------------------------------------------------------------------------
+
 
 def create_follow_up_reminder(conn, application_id, due_on, created_on):
     cursor = conn.execute(
@@ -350,12 +418,15 @@ def create_follow_up_reminder(conn, application_id, due_on, created_on):
 
 
 def get_follow_up_reminder(conn, reminder_id):
-    return conn.execute("SELECT * FROM follow_up_reminder WHERE id = ?", (reminder_id,)).fetchone()
+    return conn.execute(
+        "SELECT * FROM follow_up_reminder WHERE id = ?", (reminder_id,)
+    ).fetchone()
 
 
 def list_follow_up_reminders(conn, application_id):
     return conn.execute(
-        "SELECT * FROM follow_up_reminder WHERE application_id = ? ORDER BY id", (application_id,)
+        "SELECT * FROM follow_up_reminder WHERE application_id = ? ORDER BY id",
+        (application_id,),
     ).fetchall()
 
 
@@ -405,6 +476,7 @@ def delete_finished_reminders_before(conn, cutoff_date):
 # notification
 # ---------------------------------------------------------------------------
 
+
 def create_notification(conn, user_id, kind, message, created_at):
     cursor = conn.execute(
         "INSERT INTO notification (user_id, kind, message, created_at) VALUES (?, ?, ?, ?)",
@@ -415,25 +487,29 @@ def create_notification(conn, user_id, kind, message, created_at):
 
 def get_notification(conn, notification_id, user_id):
     return conn.execute(
-        "SELECT * FROM notification WHERE id = ? AND user_id = ?", (notification_id, user_id)
+        "SELECT * FROM notification WHERE id = ? AND user_id = ?",
+        (notification_id, user_id),
     ).fetchone()
 
 
 def list_notifications(conn, user_id):
     return conn.execute(
-        "SELECT * FROM notification WHERE user_id = ? ORDER BY created_at DESC, id DESC", (user_id,)
+        "SELECT * FROM notification WHERE user_id = ? ORDER BY created_at DESC, id DESC",
+        (user_id,),
     ).fetchall()
 
 
 def count_unread_notifications(conn, user_id):
     return conn.execute(
-        "SELECT COUNT(*) FROM notification WHERE user_id = ? AND is_read = 0", (user_id,)
+        "SELECT COUNT(*) FROM notification WHERE user_id = ? AND is_read = 0",
+        (user_id,),
     ).fetchone()[0]
 
 
 def mark_notification_read(conn, notification_id, user_id):
     cursor = conn.execute(
-        "UPDATE notification SET is_read = 1 WHERE id = ? AND user_id = ?", (notification_id, user_id)
+        "UPDATE notification SET is_read = 1 WHERE id = ? AND user_id = ?",
+        (notification_id, user_id),
     )
     return cursor.rowcount
 
@@ -448,7 +524,8 @@ def notification_exists(conn, user_id, kind, created_at):
 
 def delete_notification(conn, notification_id, user_id):
     cursor = conn.execute(
-        "DELETE FROM notification WHERE id = ? AND user_id = ?", (notification_id, user_id)
+        "DELETE FROM notification WHERE id = ? AND user_id = ?",
+        (notification_id, user_id),
     )
     return cursor.rowcount
 

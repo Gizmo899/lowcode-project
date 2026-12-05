@@ -7,6 +7,7 @@ Then open http://127.0.0.1:5000
 
 All database work happens in db.py. This file only deals with web pages.
 """
+
 import sqlite3
 
 from flask import Flask, abort, redirect, render_template_string, request, url_for
@@ -38,8 +39,12 @@ PAGE = """<!doctype html>
 
 def home_page(error=None, status=200):
     return render_template_string(
-        PAGE, loans=db.list_loans(), members=db.list_members(),
-        equipment=db.list_equipment(), error=error), status
+        PAGE,
+        loans=db.list_loans(),
+        members=db.list_members(),
+        equipment=db.list_equipment(),
+        error=error,
+    ), status
 
 
 @app.get("/")
@@ -50,11 +55,16 @@ def index():
 @app.post("/loans")
 def create_loan():
     try:
-        db.create_loan(int(request.form["member_id"]), int(request.form["equipment_id"]))
+        db.create_loan(
+            int(request.form["member_id"]), int(request.form["equipment_id"])
+        )
     except (KeyError, ValueError):
         return home_page("Please choose a member and an item.", 400)
     except sqlite3.IntegrityError:
-        return home_page("That item is already out on loan, or the member or item no longer exists.", 409)
+        return home_page(
+            "That item is already out on loan, or the member or item no longer exists.",
+            409,
+        )
     return redirect(url_for("index"))
 
 

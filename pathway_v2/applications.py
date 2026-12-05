@@ -3,7 +3,16 @@
 import sqlite3
 from datetime import date
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 import events
 from db import (
@@ -47,8 +56,12 @@ def _validate(values, old_status=None):
     else:
         if applied > irish_today():
             errors.append("The date applied cannot be in the future.")
-    if values["advert_url"] and (not valid_http_url(values["advert_url"]) or len(values["advert_url"]) > 2048):
-        errors.append("The job advert link must be a web address starting with http:// or https://.")
+    if values["advert_url"] and (
+        not valid_http_url(values["advert_url"]) or len(values["advert_url"]) > 2048
+    ):
+        errors.append(
+            "The job advert link must be a web address starting with http:// or https://."
+        )
     if len(values["notes"]) > 4000:
         errors.append("Notes can be up to 4,000 characters.")
     if old_status is not None:
@@ -83,8 +96,14 @@ def listing():
 @bp.route("/new", methods=["GET", "POST"])
 @role_required("jobseeker")
 def create():
-    values = {"company_name": "", "job_title": "", "date_applied": irish_today().isoformat(),
-              "advert_url": "", "notes": "", "status": "applied"}
+    values = {
+        "company_name": "",
+        "job_title": "",
+        "date_applied": irish_today().isoformat(),
+        "advert_url": "",
+        "notes": "",
+        "status": "applied",
+    }
     if request.method == "POST":
         values = _form_values()
         errors = _validate(values)
@@ -96,10 +115,17 @@ def create():
             today = irish_today().isoformat()
             try:
                 application_id = create_job_application(
-                    conn, session["user_id"], values["company_name"], values["job_title"],
-                    values["date_applied"], values["advert_url"] or None, values["notes"] or None,
+                    conn,
+                    session["user_id"],
+                    values["company_name"],
+                    values["job_title"],
+                    values["date_applied"],
+                    values["advert_url"] or None,
+                    values["notes"] or None,
                 )
-                events.application_saved(conn, application_id, values["date_applied"], today)
+                events.application_saved(
+                    conn, application_id, values["date_applied"], today
+                )
                 conn.commit()
             except sqlite3.IntegrityError as error:
                 conn.rollback()
@@ -107,8 +133,14 @@ def create():
             else:
                 flash("Your job application has been saved.", "success")
                 return redirect(url_for("applications.listing"))
-    return render_template("application_form.html", values=values, statuses=(), heading="Add an application",
-                           is_new=True, today=irish_today().isoformat())
+    return render_template(
+        "application_form.html",
+        values=values,
+        statuses=(),
+        heading="Add an application",
+        is_new=True,
+        today=irish_today().isoformat(),
+    )
 
 
 @bp.route("/<int:application_id>/edit", methods=["GET", "POST"])
@@ -119,8 +151,17 @@ def edit(application_id):
     if not application:
         abort(404)
     old_status = application["status"]
-    values = {key: ("" if application[key] is None else application[key])
-              for key in ("company_name", "job_title", "date_applied", "advert_url", "notes", "status")}
+    values = {
+        key: ("" if application[key] is None else application[key])
+        for key in (
+            "company_name",
+            "job_title",
+            "date_applied",
+            "advert_url",
+            "notes",
+            "status",
+        )
+    }
     if request.method == "POST":
         values = _form_values()
         errors = _validate(values, old_status)
@@ -131,10 +172,19 @@ def edit(application_id):
             today = irish_today().isoformat()
             try:
                 update_job_application(
-                    conn, application_id, session["user_id"], values["company_name"], values["job_title"],
-                    values["date_applied"], values["status"], values["advert_url"] or None, values["notes"] or None,
+                    conn,
+                    application_id,
+                    session["user_id"],
+                    values["company_name"],
+                    values["job_title"],
+                    values["date_applied"],
+                    values["status"],
+                    values["advert_url"] or None,
+                    values["notes"] or None,
                 )
-                events.application_stage_changed(conn, application_id, old_status, values["status"], today)
+                events.application_stage_changed(
+                    conn, application_id, old_status, values["status"], today
+                )
                 conn.commit()
             except sqlite3.IntegrityError as error:
                 conn.rollback()
@@ -142,8 +192,14 @@ def edit(application_id):
             else:
                 flash("Your application has been updated.", "success")
                 return redirect(url_for("applications.listing"))
-    return render_template("application_form.html", values=values, statuses=_statuses_for(old_status),
-                           heading="Edit application", is_new=False, today=irish_today().isoformat())
+    return render_template(
+        "application_form.html",
+        values=values,
+        statuses=_statuses_for(old_status),
+        heading="Edit application",
+        is_new=False,
+        today=irish_today().isoformat(),
+    )
 
 
 @bp.post("/<int:application_id>/delete")

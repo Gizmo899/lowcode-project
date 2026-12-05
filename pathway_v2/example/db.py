@@ -8,6 +8,7 @@ Rules this file follows (see AGENTS.md):
   * "not found" returns None so the web layer can send a 404
   * nothing is kept in Python lists between requests: the database is the memory
 """
+
 import os
 import sqlite3
 from contextlib import closing
@@ -34,21 +35,27 @@ def _one(row):
 
 # ---------------------------------------------------------------- members
 
+
 def add_member(full_name, email, db_path=None):
     with closing(get_connection(db_path)) as conn, conn:
         cursor = conn.execute(
-            "INSERT INTO member (full_name, email) VALUES (?, ?)", (full_name, email))
+            "INSERT INTO member (full_name, email) VALUES (?, ?)", (full_name, email)
+        )
         return cursor.lastrowid
 
 
 def get_member(member_id, db_path=None):
     with closing(get_connection(db_path)) as conn:
-        return _one(conn.execute("SELECT * FROM member WHERE id = ?", (member_id,)).fetchone())
+        return _one(
+            conn.execute("SELECT * FROM member WHERE id = ?", (member_id,)).fetchone()
+        )
 
 
 def list_members(db_path=None):
     with closing(get_connection(db_path)) as conn:
-        return [dict(r) for r in conn.execute("SELECT * FROM member ORDER BY full_name")]
+        return [
+            dict(r) for r in conn.execute("SELECT * FROM member ORDER BY full_name")
+        ]
 
 
 def delete_member(member_id, db_path=None):
@@ -59,15 +66,20 @@ def delete_member(member_id, db_path=None):
             cursor = conn.execute("DELETE FROM member WHERE id = ?", (member_id,))
             return cursor.rowcount == 1
     except sqlite3.IntegrityError as error:
-        raise InUseError("This member has loans on record, so they cannot be deleted.") from error
+        raise InUseError(
+            "This member has loans on record, so they cannot be deleted."
+        ) from error
 
 
 # ---------------------------------------------------------------- equipment
 
+
 def add_equipment(tag, name, condition="good", db_path=None):
     with closing(get_connection(db_path)) as conn, conn:
         cursor = conn.execute(
-            "INSERT INTO equipment (tag, name, condition) VALUES (?, ?, ?)", (tag, name, condition))
+            "INSERT INTO equipment (tag, name, condition) VALUES (?, ?, ?)",
+            (tag, name, condition),
+        )
         return cursor.lastrowid
 
 
@@ -78,12 +90,14 @@ def list_equipment(db_path=None):
 
 # ---------------------------------------------------------------- loans
 
+
 def create_loan(member_id, equipment_id, borrowed_on=None, due_on=None, db_path=None):
     borrowed_on = borrowed_on or date.today().isoformat()
     with closing(get_connection(db_path)) as conn, conn:
         cursor = conn.execute(
             "INSERT INTO loan (member_id, equipment_id, borrowed_on, due_on) VALUES (?, ?, ?, ?)",
-            (member_id, equipment_id, borrowed_on, due_on))
+            (member_id, equipment_id, borrowed_on, due_on),
+        )
         return cursor.lastrowid
 
 
@@ -93,17 +107,21 @@ def return_loan(loan_id, returned_on=None, db_path=None):
     with closing(get_connection(db_path)) as conn, conn:
         cursor = conn.execute(
             "UPDATE loan SET returned_on = ? WHERE id = ? AND returned_on IS NULL",
-            (returned_on, loan_id))
+            (returned_on, loan_id),
+        )
         return cursor.rowcount == 1
 
 
 def get_loan(loan_id, db_path=None):
     with closing(get_connection(db_path)) as conn:
-        return _one(conn.execute(
-            "SELECT loan.*, member.full_name, equipment.tag, equipment.name AS equipment_name "
-            "FROM loan JOIN member ON member.id = loan.member_id "
-            "JOIN equipment ON equipment.id = loan.equipment_id WHERE loan.id = ?",
-            (loan_id,)).fetchone())
+        return _one(
+            conn.execute(
+                "SELECT loan.*, member.full_name, equipment.tag, equipment.name AS equipment_name "
+                "FROM loan JOIN member ON member.id = loan.member_id "
+                "JOIN equipment ON equipment.id = loan.equipment_id WHERE loan.id = ?",
+                (loan_id,),
+            ).fetchone()
+        )
 
 
 def list_loans(open_only=False, db_path=None):
@@ -115,5 +133,6 @@ def list_loans(open_only=False, db_path=None):
             "JOIN equipment ON equipment.id = loan.equipment_id "
             "WHERE (? = 0 OR loan.returned_on IS NULL) "
             "ORDER BY loan.borrowed_on DESC, loan.id DESC",
-            (1 if open_only else 0,))
+            (1 if open_only else 0,),
+        )
         return [dict(r) for r in rows]

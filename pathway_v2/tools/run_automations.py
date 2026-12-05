@@ -16,14 +16,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import create_app  # noqa: E402
-from automation_tasks import run_all  # noqa: E402
-from db import get_connection  # noqa: E402
-from utils import irish_now  # noqa: E402
+from app import create_app
+from automation_tasks import run_all
+from db import get_connection
+from utils import irish_now
 
 
 def main(argv):
-    config = {"SECRET_KEY": secrets.token_hex(32)}  # this script never signs a cookie, so a throwaway key is fine
+    config = {
+        "SECRET_KEY": secrets.token_hex(32)
+    }  # this script never signs a cookie, so a throwaway key is fine
     if len(argv) > 1:
         config["DATABASE"] = str(Path(argv[1]).resolve())
     app = create_app(config)

@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from db import get_connection  # noqa: E402  (needs the path line above)
+from db import get_connection
 
 SCHEMA_DIR = ROOT / "schema"
 
@@ -29,17 +29,25 @@ def apply_migrations(database_path, schema_dir=SCHEMA_DIR):
             "filename TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (date('now')))"
         )
         conn.commit()
-        already = {row["filename"] for row in conn.execute("SELECT filename FROM schema_migration")}
+        already = {
+            row["filename"]
+            for row in conn.execute("SELECT filename FROM schema_migration")
+        }
         for path in sorted(Path(schema_dir).glob("[0-9][0-9][0-9]_*.sql")):
             if path.name in already:
                 continue
             conn.executescript(path.read_text(encoding="utf-8"))
-            conn.execute("INSERT INTO schema_migration (filename) VALUES (?)", (path.name,))
+            conn.execute(
+                "INSERT INTO schema_migration (filename) VALUES (?)", (path.name,)
+            )
             conn.commit()
             applied_now.append(path.name)
     finally:
         conn.close()
     return applied_now
+
+
+import sqLite3
 
 
 def main(argv):
@@ -48,9 +56,15 @@ def main(argv):
         return 2
     try:
         applied = apply_migrations(argv[1])
-    except Exception as error:  # show a plain message, not a traceback
+    except (
+        sqLite3.Error,
+        OSError,
+        UnicodeDecodeError,
+    ) as error:  # show a plain message, not a traceback
         print(f"Migration failed: {error}")
-        print("Nothing was recorded for the file that failed. Fix the file, or if this was the very first run, delete the new database file and run again.")
+        print(
+            "Nothing was recorded for the file that failed. Fix the file, or if this was the very first run, delete the new database file and run again."
+        )
         return 1
     if applied:
         for name in applied:

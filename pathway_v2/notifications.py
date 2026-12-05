@@ -2,7 +2,12 @@
 
 from flask import Blueprint, abort, flash, redirect, render_template, session, url_for
 
-from db import get_connection, get_notification, list_notifications, mark_notification_read
+from db import (
+    get_connection,
+    get_notification,
+    list_notifications,
+    mark_notification_read,
+)
 from security import role_required
 
 bp = Blueprint("notifications", __name__, url_prefix="/notifications")
@@ -11,7 +16,10 @@ bp = Blueprint("notifications", __name__, url_prefix="/notifications")
 @bp.get("")
 @role_required("jobseeker")
 def jobseeker_list():
-    return render_template("notifications.html", notifications=list_notifications(get_connection(), session["user_id"]))
+    return render_template(
+        "notifications.html",
+        notifications=list_notifications(get_connection(), session["user_id"]),
+    )
 
 
 @bp.post("/<int:notification_id>/read")

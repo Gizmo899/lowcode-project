@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, abort, flash, redirect, render_template, session, url_for
+from flask import Flask, flash, redirect, render_template, session, url_for
 
 from db import init_app
 from security import csrf_token, validate_csrf
@@ -64,10 +64,13 @@ def create_app(test_config=None):
         DATABASE=os.environ.get("DATABASE_PATH", str(project_dir / "app.db")),
         # A CV can be at most MAX_CV_BYTES (1 MB). The request limit is a little larger so the
         # form's own overhead fits; cv_management checks the exact file size.
-        MAX_CONTENT_LENGTH=int(os.environ.get("MAX_UPLOAD_BYTES", MAX_CV_BYTES + 100_000)),
+        MAX_CONTENT_LENGTH=int(
+            os.environ.get("MAX_UPLOAD_BYTES", MAX_CV_BYTES + 100_000)
+        ),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0").lower() in {"1", "true", "yes"},
+        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0").lower()
+        in {"1", "true", "yes"},
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         TRUSTED_HOSTS=None,
     )
@@ -79,11 +82,12 @@ def create_app(test_config=None):
     # valid address (see utils.mailto_link).
     app.add_template_filter(mailto_link, "mailto")
 
-    from auth import bp as auth_bp
-    from jobseekers import bp as jobseekers_bp
     from advisers import bp as advisers_bp
     from applications import bp as applications_bp
+    from auth import bp as auth_bp
     from cv_management import bp as cv_management_bp
+    from hooks import bp as hooks_bp
+    from jobseekers import bp as jobseekers_bp
     from notifications import bp as notifications_bp
 
     app.register_blueprint(auth_bp)
@@ -92,6 +96,7 @@ def create_app(test_config=None):
     app.register_blueprint(applications_bp)
     app.register_blueprint(cv_management_bp)
     app.register_blueprint(notifications_bp)
+    app.register_blueprint(hooks_bp)
 
     @app.before_request
     def protect_state_changes():
@@ -101,8 +106,12 @@ def create_app(test_config=None):
     def security_headers(response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault(
+            "Referrer-Policy", "strict-origin-when-cross-origin"
+        )
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
@@ -128,19 +137,33 @@ def create_app(test_config=None):
 
     @app.errorhandler(400)
     def bad_request(error):
-        return render_template("error.html", code=400, message=getattr(error, "description", "The request could not be processed.")), 400
+        return render_template(
+            "error.html",
+            code=400,
+            message=getattr(
+                error, "description", "The request could not be processed."
+            ),
+        ), 400
 
     @app.errorhandler(401)
     def unauthorised(_error):
-        return render_template("error.html", code=401, message="Please sign in to access this page."), 401
+        return render_template(
+            "error.html", code=401, message="Please sign in to access this page."
+        ), 401
 
     @app.errorhandler(403)
     def forbidden(_error):
-        return render_template("error.html", code=403, message="You do not have permission to access this information."), 403
+        return render_template(
+            "error.html",
+            code=403,
+            message="You do not have permission to access this information.",
+        ), 403
 
     @app.errorhandler(404)
     def not_found(_error):
-        return render_template("error.html", code=404, message="The page or record could not be found."), 404
+        return render_template(
+            "error.html", code=404, message="The page or record could not be found."
+        ), 404
 
     @app.errorhandler(413)
     def too_large(_error):
