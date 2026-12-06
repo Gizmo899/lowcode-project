@@ -339,6 +339,46 @@ Check who may register as an adviser. Everything else on this list either follow
 - **What I checked:** none
 - **Commit:** `Store data in SQLite: db.py with foreign keys on, parameterised queries, constraint tests`
 
+
+### Entry 7: Rewriting app templates using Tailwind CSS
+
+- **Date:** 2026-12-02
+- **Tool:** Claude.ai
+- **Task (why I used AI here):** I asked Claude to rewrite app templates following the heuristic evaluation completed before redesigning.
+- **Prompt (verbatim):**
+
+  ```text
+  Rewrite my Flask templates using Tailwind CSS. Mobile-first and responsive. Use semantic HTML5 landmarks. Every form input must have an associated label. Status must be indicated by text as well as colour. Keep all existing routes and form field names unchanged. Output each template file separately with its path.
+  "Keep all existing routes and form field names unchanged" is the important sentence. Without it you will get a beautiful interface wired to nothing.
+  ```
+
+- **What it produced:** `style.css` and templates/ folder files
+- **Decision:** Accepted
+- **Why:** it helped me rewriting the style of my app.
+- **What I checked:**  I ran again heuristic evaluation to check if effective improvements had been done; the answer was positive.
+- **Decisions the AI made that I did not specify:** None
+- **Commit:** `Responsive Tailwind UI with accessibility fixes`
+
+
+### Entry 8: Fixed code issues with Ruff and pytest
+
+- **Date:** 2026-12-05
+- **Tool:** ChatGPT
+- **Task (why I used AI here):** I ran check on the app code 
+- **Prompt (verbatim):**
+
+  ```text
+  Rewrite my Flask templates using Tailwind CSS. Mobile-first and responsive. Use semantic HTML5 landmarks. Every form input must have an associated label. Status must be indicated by text as well as colour. Keep all existing routes and form field names unchanged. Output each template file separately with its path.
+  "Keep all existing routes and form field names unchanged" is the important sentence. Without it you will get a beautiful interface wired to nothing.
+  ```
+
+- **What it produced:** `style.css` and templates/ folder files
+- **Decision:** Accepted
+- **Why:** it helped me rewriting the style of my app.
+- **What I checked:**  I ran again heuristic evaluation to check if effective improvements had been done and the answer was positive.
+- **Decisions the AI made that I did not specify:** None
+- **Commit:** `Responsive Tailwind UI with accessibility fixes`
+
 ---
 
 ## Worked example (from the club equipment loans demo in Session 5)
