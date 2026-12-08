@@ -1,45 +1,147 @@
-# Hello from Fabio
+# Pathway — Job Application Tracker
 
-A minimal Flask 3 web app. It serves one page at `/` that says "Hello from Fabio".
+Pathway is a Flask web application that helps jobseekers organise their job applications and CVs, while allowing each jobseeker to work with a career adviser. Advisers can review the CVs of the jobseekers assigned to them and view those jobseekers' application records.
 
-## Install
+The application uses SQLite for data storage and server-rendered HTML templates for its interface.
 
-Requires Python 3.9 or newer.
+## Features
+
+### For jobseekers
+
+- Create an account and sign in securely.
+- Choose an available career adviser when registering. An adviser assignment cannot be changed later.
+- Maintain a personal profile.
+- Upload, rename, replace, download and delete CVs. Supported formats are PDF, DOC and DOCX, with a maximum file size of 1 MB. Uploaded files are stored in the SQLite database and begin in a waiting-for-review state.
+- Create, edit and delete job application records, including the company, job title, application date, current stage, advert URL and personal notes.
+- Track application stages: `applied`, `interview`, `rejected` and `withdrawn`.
+- View notifications, CV decisions and a weekly application digest.
+- Close their account.
+
+### For career advisers
+
+- Create an adviser account and maintain a profile.
+- View the jobseekers assigned to them.
+- View assigned jobseekers' application records (read-only).
+- Review an assigned jobseeker's CV by approving or rejecting it, with an optional comment when rejecting.
+
+### In-app automations
+
+A separate script, `tools/run_automations.py`, is designed to run hourly:
+
+- A follow-up reminder becomes due seven days after the application date entered by the jobseeker. While the application remains at the `applied` stage, the script creates an in-app nudge and schedules another reminder seven days later.
+- If an application moves out of the `applied` stage, its pending follow-up reminder is skipped.
+- On Mondays from 08:00 Irish time, the script creates a notification that a jobseeker's weekly digest is ready. The digest figures are calculated when the digest page is opened.
+- Read notifications and completed reminders older than 90 days are removed during the tidy-up task.
+
+These automations create in-app notifications; the current implementation does not send outbound emails.
+
+## Technology
+
+- Python 3.11 or newer
+- Flask 3.x
+- SQLite
+- Jinja templates, HTML, CSS and JavaScript
+- `python-dotenv` for local environment configuration
+- `pytest` and Python's `unittest` framework for tests
+
+
+### 1. Run the web application
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+flask --app wsgi run --debug
 ```
 
-## Run
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The `--debug` option is intended for local development only.
+
+## Running the tests
+
+Run the test suite from the project directory:
 
 ```bash
-python app.py
+python -m unittest discover -s tests -t .
 ```
 
-Then open <http://127.0.0.1:5000/> in your browser. Press `Ctrl+C` to stop.
+The project also includes `pytest`, so this command can be used as an alternative:
 
-## Notes
+```bash
+python -m pytest
+```
 
-- `app.py` runs with `debug=True` for local development. Turn it off before deploying.
-- If port 5000 is taken, change the last line of `app.py` to `app.run(debug=True, port=5001)`.
-# lowcode-project
+The tests use temporary test databases rather than the development `app.db` file.
 
+## Running the scheduled automations
 
-## PROJECT IDEA - Cost of living comparator app
+First, run the automation script manually to check that it can access the database:
 
-What would you build if it took an evening instead of a quarter?
+```bash
+python tools/run_automations.py app.db
+```
 
-Cost of Living Comparator is a web application designed to help individuals, students, job seekers, and professionals compare living expenses across different cities and countries. Users can select two locations and instantly view side-by-side comparisons of key cost categories such as housing, transportation, groceries, utilities, dining, healthcare, and entertainment.
+The script prints counts for the tasks it processed; it does not print personal data. It is designed to be safe to run repeatedly. Running it manually processes any reminders and digest notifications that are due, so use the intended application database.
 
-The platform provides clear visual insights into how far a salary can go in each location, helping users make informed decisions about relocation, travel, study, or career opportunities. By integrating real-world cost data and customizable spending profiles, users can estimate monthly budgets based on their lifestyle and financial goals.
+To enable the automations continuously, schedule this command to run **once every hour** on the host machine:
 
-Additional features include salary equivalence calculations, affordability scores, and personalized savings projections. Whether someone is planning an international move, evaluating a job offer, or simply exploring new destinations, the Cost of Living Comparator transforms complex financial information into an intuitive and actionable experience, enabling smarter decisions with confidence and transparency.
+```bash
+python tools/run_automations.py app.db
+```
 
-## SESSION 2 - ADD A CONTACT FORM
+## Database migrations
 
-Prompt
-Write a web appllication with flask. 
-A contact form that is rendered at /contact. I want fields for name, email and message.  The app has to validate whether the email address is a valid format.  Validation has to be done service aside.  If any field is empty I want the app to reject it and return an error message as to what is missing.  If it is successful, then display a confirmation message. 
-No need to store data at the moment.
+Database structure is maintained in `schema/` using numbered SQL files, for example `001_initial.sql`.
+
+- Do not edit a migration that has already been applied to a database.
+- To change the schema, add a new numbered migration file (for example, `002_add_a_field.sql`).
+- Run `python tools/migrate.py app.db` to apply migrations that have not yet been recorded.
+
+## Project structure
+
+```text
+.
+├── app.py                  # Flask application factory and configuration
+├── wsgi.py                 # WSGI entry point (wsgi:app)
+├── auth.py                 # Registration, sign-in and sign-out
+├── jobseekers.py           # Jobseeker dashboard and profile routes
+├── advisers.py             # Adviser dashboard and CV review routes
+├── applications.py         # Job application management
+├── cv_management.py        # CV upload and management
+├── notifications.py        # In-app notifications
+├── hooks.py                # JSON signup hook
+├── db.py                   # SQLite data-access functions
+├── security.py             # CSRF and role/access-control helpers
+├── utils.py                # Validation and date/time helpers
+├── automation_tasks.py     # Reminder, digest and tidy-up tasks
+├── schema/                 # Numbered SQL database migrations
+├── tools/
+│   ├── migrate.py          # Apply database migrations
+│   └── run_automations.py  # Run scheduled tasks
+├── templates/              # Jinja HTML templates
+├── static/                 # CSS and JavaScript assets
+├── tests/                  # Automated tests
+└── docs/                   # Data model, data flow and security documentation
+```
+
+## Security and privacy notes
+
+Pathway includes password hashing, server-side role checks, CSRF protection for state-changing browser requests, secure session-cookie options and validation of uploaded CV file types and sizes. These controls do not replace secure hosting and operational safeguards.
+
+The SQLite database contains personal information and uploaded CV file contents. Anyone who can access the database file may be able to access that information. Restrict access to the host and database, protect backups, and use encrypted storage appropriate to the deployment.
+
+Before deploying beyond a local development environment:
+
+- Serve the application over HTTPS and set `COOKIE_SECURE=1`.
+- Use a production WSGI server with the `wsgi:app` entry point; do not use Flask's development server in production.
+- Keep `FLASK_SECRET_KEY` private and provide it through the deployment environment or a protected `.env` file.
+- Keep the database and backups out of public web directories and limit who can access them.
+- Configure suitable request limits, rate limiting and operational monitoring at the hosting layer.
+
+**Never commit `.env`, database files, virtual environments, logs or other local runtime data to GitHub.** The repository's `.gitignore` excludes common local files, but check the Git staging area before every push. If a real secret has already been pushed to a remote repository, replace/rotate it; removing the file in a later commit does not make the exposed value safe again.
+
+## Documentation
+
+Further project documentation is available in `docs/`:
+
+- [`data-model.md`](docs/data-model.md) — entities, relationships, permissions and database rules.
+- [`data-flow.md`](docs/data-flow.md) — application data flows and trust boundaries.
+- [`data-protection.md`](docs/data-protection.md) — personal data, access, retention and protection considerations.
+- [`threat-analysis.md`](docs/threat-analysis.md) — security threat analysis and mitigations.
+
