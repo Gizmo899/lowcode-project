@@ -10,6 +10,7 @@ from tools.migrate import apply_migrations
 from utils import mailto_link, valid_email
 
 PASSWORD = "Long-test-password1!"
+ADVISER_INVITE_CODE = "test-adviser-invite-code-1234"  # 16+ characters, only for tests
 ATTACK = "a@b.com?bcc=x@y.test"  # the address from the review finding
 
 
@@ -102,6 +103,7 @@ class EmailFlowTests(unittest.TestCase):
             {
                 "TESTING": True,
                 "SECRET_KEY": "test-secret-not-for-deployment",
+                "ADVISER_INVITE_CODE": ADVISER_INVITE_CODE,
                 "DATABASE": str(root / "test.sqlite"),
                 "SESSION_COOKIE_SECURE": False,
             }
@@ -134,7 +136,12 @@ class EmailFlowTests(unittest.TestCase):
             return session["csrf_token"]
 
     def register(self, client, **fields):
-        data = {"csrf_token": self.csrf(client), "password": PASSWORD}
+        # The invite code is only read for advisers; jobseekers ignore it.
+        data = {
+            "csrf_token": self.csrf(client),
+            "password": PASSWORD,
+            "invite_code": ADVISER_INVITE_CODE,
+        }
         data.update(fields)
         return client.post("/register", data=data)
 

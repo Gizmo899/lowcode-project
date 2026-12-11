@@ -26,6 +26,9 @@ KNOWN_PUBLIC_SECRET_KEYS = {
     "replace-with-a-long-random-secret",
 }
 HOW_TO_MAKE_A_KEY = 'python -c "import secrets; print(secrets.token_hex(32))"'
+# The adviser invite code must be long enough that nobody can guess it.
+MIN_ADVISER_INVITE_CODE_LENGTH = 16
+HOW_TO_MAKE_A_CODE = 'python -c "import secrets; print(secrets.token_hex(16))"'
 
 
 class ConfigError(RuntimeError):
@@ -49,17 +52,39 @@ def _secret_key_from_environment():
     return secret
 
 
+def _adviser_invite_code_from_environment():
+    """Return ADVISER_INVITE_CODE. An empty result means adviser sign-up is closed."""
+    code = os.environ.get("ADVISER_INVITE_CODE", "").strip()
+    if not code:
+        return ""  # not set: nobody can register as an adviser
+    if len(code) < MIN_ADVISER_INVITE_CODE_LENGTH:
+        raise ConfigError(
+            f"ADVISER_INVITE_CODE is shorter than {MIN_ADVISER_INVITE_CODE_LENGTH} "
+            "characters, so it could be guessed. Make a new one with: "
+            f"{HOW_TO_MAKE_A_CODE} (or leave it empty to close adviser sign-up)."
+        )
+    return code
+
+
 def create_app(test_config=None):
     # Values already set in the real environment win over the .env file.
     load_dotenv(ENV_FILE)
     # Check the secret first, so a badly configured app stops before it touches the disk.
     secret_key = (test_config or {}).get("SECRET_KEY") or _secret_key_from_environment()
+    # The adviser invite code works the same way: a test (or a script) can pass its own value,
+    # and then neither the environment nor the real .env file is read for it.
+    if "ADVISER_INVITE_CODE" in (test_config or {}):
+        adviser_invite_code = test_config["ADVISER_INVITE_CODE"]
+    else:
+        adviser_invite_code = _adviser_invite_code_from_environment()
 
     project_dir = Path(__file__).resolve().parent
 
     app = Flask(__name__)
     app.config.from_mapping(
         SECRET_KEY=secret_key,
+        # Whoever registers as an adviser must type this code. Empty means nobody can.
+        ADVISER_INVITE_CODE=adviser_invite_code,
         # The tables are built by tools/migrate.py, never by the app itself.
         DATABASE=os.environ.get("DATABASE_PATH", str(project_dir / "app.db")),
         # A CV can be at most MAX_CV_BYTES (1 MB). The request limit is a little larger so the

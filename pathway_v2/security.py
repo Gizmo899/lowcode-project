@@ -34,6 +34,18 @@ def validate_csrf():
             )
 
 
+def adviser_code_is_valid(submitted, expected):
+    """True only when an invite code is set and the typed code matches it exactly.
+
+    If no code is set (expected is empty), nobody can pass, not even with an empty field.
+    hmac.compare_digest compares in a way that does not leak how much of the code was right.
+    Both sides are turned into bytes first, so a code with accents or emoji cannot crash it.
+    """
+    if not expected or not submitted:
+        return False
+    return hmac.compare_digest(submitted.encode("utf-8"), expected.encode("utf-8"))
+
+
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):

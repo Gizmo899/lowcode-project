@@ -11,11 +11,11 @@ Anything marked "(GUESS: please check)" is something I assumed and you have not 
 | | Threat | What protects us |
 |---|---|---|
 | S | Someone signs in as another person using a guessed or reused password | Passwords stored only as hashes. Password rules. Same error for an unknown email and a wrong password. Limiting failed attempts is recommended (open point B) |
-| T | A forged form field, for example a role or adviser id the person should not have | The server accepts only the two allowed roles. The role can never change afterwards (database rule). The chosen adviser must have the role adviser (database rule) |
+| T | A forged form field, for example a role or adviser id the person should not have | The server accepts only the two allowed roles, and the adviser role also needs the invite code (open point A). The role can never change afterwards (database rule). The chosen adviser must have the role adviser (database rule) |
 | R | A person denies having registered or signed in | Accepted for this project: low impact. No sign-in history is stored (open point C) |
 | I | Passwords or cookies read in transit. Error messages show whether an email exists | HTTPS in deployment. Secure, HTTP-only session cookies. Sign-in errors never say which part was wrong. Sign-up must say an email is taken, which cannot be avoided |
 | D | Floods of sign-ups or sign-in attempts | Limit failed attempts (open point B). Request size limit. Rate limits at the web server in deployment |
-| E | Registering as an adviser to get adviser powers | An adviser only sees jobseekers who chose them (database rule plus scoped queries), so a new adviser sees nothing at first. Remaining risk: a careless jobseeker picks a fake adviser (open point A) |
+| E | Registering as an adviser to get adviser powers | Signing up as an adviser needs the adviser invite code. The code is kept in the `ADVISER_INVITE_CODE` setting (in the environment or `.env`, never in the code), is checked on the server and is compared in a safe way. If no code is set, nobody can register as an adviser. An adviser only sees jobseekers who chose them (database rule plus scoped queries), so a new adviser sees nothing at first. Remaining risks: every adviser shares the same code, so if it leaks anyone can register as an adviser until the code is changed; wrong guesses are not limited until open point B is done; and a jobseeker could still choose an adviser who should not have had the code (open point A) |
 
 ## F2 Web app to users: pages, cookies, downloads (TB1, TB4)
 
@@ -107,7 +107,7 @@ Anything marked "(GUESS: please check)" is something I assumed and you have not 
 
 ## Open points (not in the data model yet)
 
-- **A. Who can become an adviser?** Anyone can register as an adviser, as in the existing app. A fake adviser only sees jobseekers who choose them, but a jobseeker could be tricked. Options: an invitation code held in an environment variable, or accounts created by hand. Not decided.
+- **A. Who can become an adviser?** *Decided: an invite code.* Signing up as an adviser needs a secret code held in the `ADVISER_INVITE_CODE` setting and given only to advisers who have been checked. If the setting is empty, adviser sign-up is closed. The code must be at least 16 characters, or the app will not start. What is left: all advisers share one code (a leaked code works until you change it, and changing it does not remove advisers who already registered), and a jobseeker can still choose any adviser. Stronger options for later: a separate single-use invitation for each person, an approval step before a new adviser is shown to jobseekers, or accounts created by hand.
 - **B. Limiting failed sign-ins.** This needs the app to remember failed attempts, so a small table. The existing app has one (`login_attempts`). It is not in this data model yet.
 - **C. Change history.** Without it, a user can deny an edit and a deleted adviser leaves no name on old decisions. It would conflict with the privacy goal of removing data on deletion, so it is a trade-off.
 - **D. Run history.** A small table recording each automation run (the existing app has `automation_runs`). Not in this data model yet.

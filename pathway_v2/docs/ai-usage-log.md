@@ -379,6 +379,39 @@ Check who may register as an adviser. Everything else on this list either follow
 - **Decisions the AI made that I did not specify:** None
 - **Commit:** `Responsive Tailwind UI with accessibility fixes`
 
+
+### Entry 9: Fixed security issue about advisers registration
+
+- **Date:** 2026-12-11
+- **Tool:** Claude.ai
+- **Task (why I used AI here):** I fixed a security issue concerning the registration process of career advisers
+- **Prompt (verbatim):**
+
+  ```text
+  FIRST: I have this app in a zip file. I know there is a security threat because one of the two users, career advisers, can register without being checked if they are real career adviser.
+  Do you have any suggestion on how to fix this issue and improve the security level?
+
+  SECOND: Make this change: adviser registration invite code
+  List any chenges that you have made in plain and simple english.
+  Update any document necessary.
+  List any decision that I did not specify
+  ```
+
+- **What it produced:** Sign-up page `templates/register.html, static/app.js`, The real check `auth.py, security.py`, Reading the code `app.py`, Automation script `tools/run_automations.py`, `.env.example`: a new ADVISER_INVITE_CODE= line, `tests/test_adviser_invite_code.py`, `threat-analysis.md`, `data-flow.md`, `AGENTS.md`, `README.md`
+- **Decision:** Accepted
+- **Why:** It helped to improve security of my app 
+- **What I checked:**  I ran my app on the web and changes worked perfectly.
+- **Decisions the AI made that I did not specify:** 
+ * Minimum length of 16: a shorter code stops the app from starting. An empty code is allowed.
+ * One message for every failure: a missing code, a wrong code and a closed sign-up all show the same text, so it doesn't reveal which one it was.
+ * Plain text field: the box shows the code as normal text, not dots, with a 200-character limit and no autofill.
+ * No JavaScript: the box stays visible to everyone and isn't required.
+ * Order of checks: the code is checked before the "email already in use" check, so a wrong code can't be used to find out which emails are registered.
+ * Extra file edited: I changed one line in tools/run_automations.py, so a badly typed code can't stop your hourly automation.
+ * Test setup: test apps get a fixed test code and ignore your real .env, and I edited three existing test files so they still pass.
+ * AGENTS.md: I added a row to your decisions table and extended the "rules the app checks" list.
+- **Commit:** `Fixed high security issue about Career Advisers registration`
+
 ---
 
 ## Worked example (from the club equipment loans demo in Session 5)

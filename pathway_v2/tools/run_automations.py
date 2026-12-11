@@ -23,9 +23,9 @@ from utils import irish_now
 
 
 def main(argv):
-    config = {
-        "SECRET_KEY": secrets.token_hex(32)
-    }  # this script never signs a cookie, so a throwaway key is fine
+    # This script never signs a cookie and never registers anyone, so it needs neither the real
+    # secret key nor the adviser invite code.
+    config = {"SECRET_KEY": secrets.token_hex(32), "ADVISER_INVITE_CODE": ""}
     if len(argv) > 1:
         config["DATABASE"] = str(Path(argv[1]).resolve())
     app = create_app(config)

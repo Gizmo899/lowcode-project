@@ -19,10 +19,12 @@ The application uses SQLite for data storage and server-rendered HTML templates 
 
 ### For career advisers
 
-- Create an adviser account and maintain a profile.
+- An adviser can register only with an invite code, then can work only with the jobseekers who chose him/her.
 - View the jobseekers assigned to them.
 - View assigned jobseekers' application records (read-only).
 - Review an assigned jobseeker's CV by approving or rejecting it, with an optional comment when rejecting.
+- Edit their own name and email.
+- Close their own account with their password.
 
 ### In-app automations
 
@@ -48,10 +50,26 @@ These automations create in-app notifications; the current implementation does n
 ### 1. Run the web application
 
 ```bash
+python -m venv .venv
+.venv\Scripts\activate            (Windows)     source .venv/bin/activate     (Mac and Linux)
+pip install -r requirements.txt
+```
+
+1. Copy `.env.example` to `.env` and put a real secret after `FLASK_SECRET_KEY=` (the file tells you how to make one). Never commit `.env`. If career advisers should be able to create their own accounts, also put an invite code after `ADVISER_INVITE_CODE=` (the file tells you how to make one) and give it only to advisers you have checked. Leave it empty and nobody can register as an adviser.
+2. Build the database from the files in `schema/`:
+
+```bash
+python tools/migrate.py app.db
+
+The database file is `app.db` in the project folder. To use another file, set `DATABASE_PATH`. The app never creates or changes tables by itself: to change the database, add a new numbered file such as `schema/002_description.sql` and run the migration tool again. Never edit a migration that has already been applied.
+```
+
+```bash
 flask --app wsgi run --debug
 ```
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The `--debug` option is intended for local development only.
+
 
 ## Running the tests
 

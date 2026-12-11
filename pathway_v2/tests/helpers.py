@@ -12,6 +12,7 @@ from db import create_user, get_connection
 from tools.migrate import apply_migrations
 
 PASSWORD = "Long-test-password1!"
+ADVISER_INVITE_CODE = "test-adviser-invite-code-1234"  # 16+ characters, only for tests
 PDF = b"%PDF-1.4\nsynthetic test document"
 
 
@@ -105,6 +106,7 @@ class AppTestCase(DatabaseTestCase):
             {
                 "TESTING": True,
                 "SECRET_KEY": "test-secret-not-for-deployment",
+                "ADVISER_INVITE_CODE": ADVISER_INVITE_CODE,
                 "DATABASE": self.db_path,
                 "SESSION_COOKIE_SECURE": False,
             }

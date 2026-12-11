@@ -3,7 +3,7 @@
 from io import BytesIO
 
 from db import friendly_error_message
-from tests.helpers import PASSWORD, PDF, AppTestCase
+from tests.helpers import ADVISER_INVITE_CODE, PASSWORD, PDF, AppTestCase
 
 
 class AppBase(AppTestCase):
@@ -116,7 +116,10 @@ class RegistrationAndSignInTests(AppBase):
 
     def test_an_adviser_registers_without_a_phone_or_adviser(self):
         _, response = self.register(
-            role="adviser", phone="0851234567", assigned_adviser_id=""
+            role="adviser",
+            phone="0851234567",
+            assigned_adviser_id="",
+            invite_code=ADVISER_INVITE_CODE,
         )
         self.assertEqual(response.status_code, 302)
         row = self.one(

@@ -3,7 +3,16 @@
 import secrets
 import sqlite3
 
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import (
@@ -13,7 +22,7 @@ from db import (
     get_user_by_email,
     list_advisers,
 )
-from security import login_required
+from security import adviser_code_is_valid, login_required
 from utils import password_problems, valid_email
 
 bp = Blueprint("auth", __name__)
@@ -31,6 +40,7 @@ def register():
         password = request.form.get("password", "")
         phone = request.form.get("phone", "").strip()
         adviser_value = request.form.get("assigned_adviser_id", "").strip()
+        invite_code = request.form.get("invite_code", "").strip()
         errors = []
 
         if role not in {"jobseeker", "adviser"}:
@@ -56,6 +66,15 @@ def register():
                     )
         if role == "adviser":
             phone = ""  # advisers do not give a phone number
+            # Only people who were given the invite code can become advisers. This is checked
+            # here on the server, so a hand-made form that leaves the code out is refused too.
+            if not adviser_code_is_valid(
+                invite_code, current_app.config.get("ADVISER_INVITE_CODE", "")
+            ):
+                errors.append(
+                    "Enter a valid adviser invite code. "
+                    "Ask the person who runs Pathway if you do not have one."
+                )
 
         if errors:
             for error in errors:

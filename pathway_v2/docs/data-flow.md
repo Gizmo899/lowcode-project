@@ -105,7 +105,7 @@ No other external systems exist. The app sends no emails and calls no outside se
 
 | ID | From to | Data | Boundaries crossed |
 |---|---|---|---|
-| F1 | E1, E2 to P1 | Email, password, chosen role at sign-up | TB1 |
+| F1 | E1, E2 to P1 | Email, password, chosen role at sign-up (advisers also send the adviser invite code) | TB1 |
 | F2 | P1 to P5 back to E1, E2 | Pages, session cookie, notifications, CV downloads, linked jobseekers' data | TB1, TB4 |
 | F3 | E1 to P2, P3, P4, P5 | Profile edits, adviser choice, CV files, application details, mark-as-read | TB1 |
 | F4 | E2 to P2, P3, P4 | Requests to view linked jobseekers and applications, CV decision and comment | TB1, TB4 |
