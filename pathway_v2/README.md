@@ -1,86 +1,147 @@
-# Pathway: Job Application Tracker
+# Pathway — Job Application Tracker
 
-A Flask and SQLite app. Jobseekers track their job applications and upload CVs. Each jobseeker chooses one career adviser, who approves or rejects their CVs and can see their applications (read-only).
+Pathway is a Flask web application that helps jobseekers organise their job applications and CVs, while allowing each jobseeker to work with a career adviser. Advisers can review the CVs of the jobseekers assigned to them and view those jobseekers' application records.
 
-The design lives in `docs/`: `data-model.md` (the source of truth), `data-flow.md`, `threat-analysis.md` and `data-protection.md`. The project rules for AI coding agents are in `AGENTS.md`.
+The application uses SQLite for data storage and server-rendered HTML templates for its interface.
 
-## Set up and run
+## Features
 
-Use Python 3.10 or newer. On a Mac type `python3` wherever this guide says `python`.
+### For jobseekers
 
-```text
-python -m venv .venv
-.venv\Scripts\activate            (Windows)     source .venv/bin/activate     (Mac and Linux)
-pip install -r requirements.txt
-```
+- Create an account and sign in securely.
+- Choose an available career adviser when registering. An adviser assignment cannot be changed later.
+- Maintain a personal profile.
+- Upload, rename, replace, download and delete CVs. Supported formats are PDF, DOC and DOCX, with a maximum file size of 1 MB. Uploaded files are stored in the SQLite database and begin in a waiting-for-review state.
+- Create, edit and delete job application records, including the company, job title, application date, current stage, advert URL and personal notes.
+- Track application stages: `applied`, `interview`, `rejected` and `withdrawn`.
+- View notifications, CV decisions and a weekly application digest.
+- Close their account.
 
-1. Copy `.env.example` to `.env` and put a real secret after `FLASK_SECRET_KEY=` (the file tells you how to make one). Never commit `.env`.
-2. Build the database from the files in `schema/`:
+### For career advisers
 
-```text
-python tools/migrate.py app.db
-```
+- Create an adviser account and maintain a profile.
+- View the jobseekers assigned to them.
+- View assigned jobseekers' application records (read-only).
+- Review an assigned jobseeker's CV by approving or rejecting it, with an optional comment when rejecting.
 
-3. Start the app:
+### In-app automations
 
-```text
+A separate script, `tools/run_automations.py`, is designed to run hourly:
+
+- A follow-up reminder becomes due seven days after the application date entered by the jobseeker. While the application remains at the `applied` stage, the script creates an in-app nudge and schedules another reminder seven days later.
+- If an application moves out of the `applied` stage, its pending follow-up reminder is skipped.
+- On Mondays from 08:00 Irish time, the script creates a notification that a jobseeker's weekly digest is ready. The digest figures are calculated when the digest page is opened.
+- Read notifications and completed reminders older than 90 days are removed during the tidy-up task.
+
+These automations create in-app notifications; the current implementation does not send outbound emails.
+
+## Technology
+
+- Python 3.11 or newer
+- Flask 3.x
+- SQLite
+- Jinja templates, HTML, CSS and JavaScript
+- `python-dotenv` for local environment configuration
+- `pytest` and Python's `unittest` framework for tests
+
+
+### 1. Run the web application
+
+```bash
 flask --app wsgi run --debug
 ```
 
-The database file is `app.db` in the project folder. To use another file, set `DATABASE_PATH`. The app never creates or changes tables by itself: to change the database, add a new numbered file such as `schema/002_description.sql` and run the migration tool again. Never edit a migration that has already been applied.
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser. The `--debug` option is intended for local development only.
 
-## Tests
+## Running the tests
 
-```text
+Run the test suite from the project directory:
+
+```bash
 python -m unittest discover -s tests -t .
 ```
 
-(`python -m pytest` also works if you have pytest installed.) The tests use a temporary database and never touch `app.db`.
+The project also includes `pytest`, so this command can be used as an alternative:
 
-## Scheduled automation (follow-up nudges, weekly digest, tidy-up)
+```bash
+python -m pytest
+```
 
-Flask cannot run jobs on a timer by itself, so one script, `tools/run_automations.py`, does all the automatic work, and your computer's own scheduler starts it **every hour, on the hour**. See `docs/data-model.md` (section "Automations") for exactly what it does. It works out Irish time itself, so the computer's time zone setting does not matter, and it prints counts only, never personal data.
+The tests use temporary test databases rather than the development `app.db` file.
 
-### Step 1: run it by hand first
+## Running the scheduled automations
 
-```text
+First, run the automation script manually to check that it can access the database:
+
+```bash
 python tools/run_automations.py app.db
 ```
 
-It prints one line of counts. Run it a second time straight away: the second run must create nothing new, because every reminder is marked sent or skipped once it has been processed and the digest checks that it does not already exist today.
+The script prints counts for the tasks it processed; it does not print personal data. It is designed to be safe to run repeatedly. Running it manually processes any reminders and digest notifications that are due, so use the intended application database.
 
-### Step 2: schedule it
+To enable the automations continuously, schedule this command to run **once every hour** on the host machine:
 
-**Windows (Task Scheduler)**
-
-1. In a terminal type `where python` and copy the first line (the full path to Python). Use the Python inside your `.venv` folder if you made one.
-2. Copy the full path of this project's top folder (the one that contains `app.db`).
-3. Open **Task Scheduler** and choose **Create Task** (not "Create Basic Task"). On the **General** tab give it a name.
-4. **Triggers** tab, **New**: **On a schedule**, **Daily**, start today at `00:00`. Tick **Repeat task every** and choose **1 hour**, **for a duration of** **1 day**.
-5. **Actions** tab, **New**, **Start a program**:
-   - **Program/script:** the Python path from step 1
-   - **Add arguments:** `tools\run_automations.py app.db`
-   - **Start in:** the project folder from step 2 (no quotation marks)
-6. **Settings** tab: tick **Run task as soon as possible after a scheduled start is missed**.
-7. Right-click the task, choose **Run**, and check that **Last Run Result** says it completed successfully.
-
-To stop it: right-click the task and choose **Disable** or **Delete**.
-
-**Mac and Linux (cron)**
-
-1. Type `which python3` and copy the result. In the project's top folder type `pwd` and copy that too.
-2. Type `crontab -e` and add this one line, replacing the two paths:
-
-```text
-0 * * * * cd /full/path/to/your/project && /full/path/to/python3 tools/run_automations.py app.db >> automations.log 2>&1
+```bash
+python tools/run_automations.py app.db
 ```
 
-3. Save, then type `crontab -l` to check it is there. After the next full hour look at `automations.log`.
+## Database migrations
 
-To stop it: `crontab -e` again and delete the line. On a Mac, if the project is in Documents, Desktop or Downloads, macOS may block cron. Either move the project or give cron access in System Settings, Privacy and Security, Full Disk Access.
+Database structure is maintained in `schema/` using numbered SQL files, for example `001_initial.sql`.
 
-### Things to know
+- Do not edit a migration that has already been applied to a database.
+- To change the schema, add a new numbered migration file (for example, `002_add_a_field.sql`).
+- Run `python tools/migrate.py app.db` to apply migrations that have not yet been recorded.
 
-- **The computer must be on.** If it is off at 8:00 on Monday the digest is created at the next hourly run that same Monday. If it is off all Monday, that week's digest is skipped.
-- Logs are never committed: `*.log` is in `.gitignore`.
-- On Windows, Irish time needs the `tzdata` package (`pip install tzdata`). Without it the script falls back to UTC.
+## Project structure
+
+```text
+.
+├── app.py                  # Flask application factory and configuration
+├── wsgi.py                 # WSGI entry point (wsgi:app)
+├── auth.py                 # Registration, sign-in and sign-out
+├── jobseekers.py           # Jobseeker dashboard and profile routes
+├── advisers.py             # Adviser dashboard and CV review routes
+├── applications.py         # Job application management
+├── cv_management.py        # CV upload and management
+├── notifications.py        # In-app notifications
+├── hooks.py                # JSON signup hook
+├── db.py                   # SQLite data-access functions
+├── security.py             # CSRF and role/access-control helpers
+├── utils.py                # Validation and date/time helpers
+├── automation_tasks.py     # Reminder, digest and tidy-up tasks
+├── schema/                 # Numbered SQL database migrations
+├── tools/
+│   ├── migrate.py          # Apply database migrations
+│   └── run_automations.py  # Run scheduled tasks
+├── templates/              # Jinja HTML templates
+├── static/                 # CSS and JavaScript assets
+├── tests/                  # Automated tests
+└── docs/                   # Data model, data flow and security documentation
+```
+
+## Security and privacy notes
+
+Pathway includes password hashing, server-side role checks, CSRF protection for state-changing browser requests, secure session-cookie options and validation of uploaded CV file types and sizes. These controls do not replace secure hosting and operational safeguards.
+
+The SQLite database contains personal information and uploaded CV file contents. Anyone who can access the database file may be able to access that information. Restrict access to the host and database, protect backups, and use encrypted storage appropriate to the deployment.
+
+Before deploying beyond a local development environment:
+
+- Serve the application over HTTPS and set `COOKIE_SECURE=1`.
+- Use a production WSGI server with the `wsgi:app` entry point; do not use Flask's development server in production.
+- Keep `FLASK_SECRET_KEY` private and provide it through the deployment environment or a protected `.env` file.
+- Keep the database and backups out of public web directories and limit who can access them.
+- Configure suitable request limits, rate limiting and operational monitoring at the hosting layer.
+
+**Never commit `.env`, database files, virtual environments, logs or other local runtime data to GitHub.** The repository's `.gitignore` excludes common local files, but check the Git staging area before every push. If a real secret has already been pushed to a remote repository, replace/rotate it; removing the file in a later commit does not make the exposed value safe again.
+
+## Documentation
+
+Further project documentation is available in `docs/`:
+
+- [`data-model.md`](docs/data-model.md) — entities, relationships, permissions and database rules.
+- [`data-flow.md`](docs/data-flow.md) — application data flows and trust boundaries.
+- [`data-protection.md`](docs/data-protection.md) — personal data, access, retention and protection considerations.
+- [`threat-analysis.md`](docs/threat-analysis.md) — security threat analysis and mitigations.
+
